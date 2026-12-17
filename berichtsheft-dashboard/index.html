@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Berichtsheft Ops</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">BH</span>
+        <div>
+          <strong>Berichtsheft</strong>
+          <small>Ops · privat</small>
+        </div>
+      </div>
+      <nav id="nav">
+        <button type="button" data-panel="overview" class="active">Overview</button>
+        <button type="button" data-panel="hari">Hari &amp; BLok</button>
+        <button type="button" data-panel="katalog">Katalog / Abteilung</button>
+        <button type="button" data-panel="shifts">Jadwal</button>
+        <button type="button" data-panel="school">Sekolah</button>
+      </nav>
+      <footer class="sidebar-foot">
+        <p class="hint">Mac tidak perlu menyala. Catatan hari ini tersimpan di browser ini.</p>
+      </footer>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <h1 id="panel-title">Overview</h1>
+        <div id="status-pill" class="pill warn">Mac offline</div>
+      </header>
+      <section id="panel-overview" class="panel active">
+        <div id="health-grid" class="grid cards"></div>
+        <p class="hint" id="auth-note"></p>
+      </section>
+      <section id="panel-hari" class="panel">
+        <div class="hari-toolbar">
+          <div class="hari-cluster">
+            <button type="button" id="hari-prev" aria-label="Hari sebelumnya">‹</button>
+            <label>Tanggal <input id="hari-date" type="date" /></label>
+            <button type="button" id="hari-next" aria-label="Hari berikutnya">›</button>
+            <span id="hari-weekday" class="hari-weekday"></span>
+          </div>
+          <div class="hari-cluster">
+            <label>Mulai <input id="hari-start" type="time" value="08:00" /></label>
+            <label>Selesai <input id="hari-end" type="time" value="16:30" /></label>
+            <span id="hari-duration" class="duration-label"></span>
+          </div>
+        </div>
+        <div class="hari-layout">
+          <div class="hari-col hari-chat">
+            <h2>Catatan hari ini</h2>
+            <div id="hari-logs" class="feed hari-feed"></div>
+            <textarea id="hari-composer" class="hari-composer" placeholder="Tulis kegiatan atau klik frasa…"></textarea>
+            <div class="hari-cluster hari-actions">
+              <button type="button" id="hari-save" class="primary">Simpan catatan</button>
+            </div>
+            <h2>Frasa katalog</h2>
+            <div id="hari-phrases" class="phrase-groups"></div>
+          </div>
+          <div class="hari-col hari-preview">
+            <h2>Draft hari ini</h2>
+            <pre id="hari-draft" class="msg hari-draft"></pre>
+            <p class="hint">Isi langsung ke situs BLok butuh worker di Mac atau VPS. Di sini draft tersimpan dulu.</p>
+          </div>
+        </div>
+      </section>
+      <section id="panel-katalog" class="panel">
+        <div id="katalog-view"></div>
+      </section>
+      <section id="panel-shifts" class="panel">
+        <div id="shifts-view" class="feed"></div>
+      </section>
+      <section id="panel-school" class="panel">
+        <div id="school-view"></div>
+      </section>
+    </main>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>
