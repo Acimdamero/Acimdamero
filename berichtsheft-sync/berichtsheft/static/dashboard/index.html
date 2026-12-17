@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Berichtsheft Ops</title>
-  <link rel="stylesheet" href="/dashboard/static/style.css?v=hari-layout2" />
+  <link rel="stylesheet" href="/dashboard/static/style.css?v=hari-photo-confirm" />
 </head>
 <body>
   <div class="shell">
@@ -91,7 +91,18 @@
               <label class="file-btn">Tambah foto
                 <input id="hari-photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
               </label>
-              <button type="button" id="hari-upload-blok">Upload ke BLok</button>
+            </div>
+            <div id="hari-photo-confirm" class="hari-photo-confirm hidden" hidden role="region" aria-label="Konfirmasi lampiran foto">
+              <img id="hari-photo-preview" alt="Pratinjau foto" />
+              <div class="hari-photo-confirm-meta">
+                <p>Tanggal <strong id="hari-photo-date"></strong></p>
+                <p>Berkas <strong id="hari-photo-name"></strong></p>
+                <p class="hint">Belum dikirim. Konfirmasi untuk melampirkan foto ke hari ini.</p>
+              </div>
+              <div class="hari-photo-confirm-actions">
+                <button type="button" id="hari-photo-attach" class="primary">Lampirkan ke hari ini</button>
+                <button type="button" id="hari-photo-cancel">Batal</button>
+              </div>
             </div>
             <div class="phrase-wrap">
               <h2>Frasa katalog</h2>
@@ -252,6 +263,6 @@
       </section>
     </main>
   </div>
-  <script src="/dashboard/static/app.js?v=hari-layout2"></script>
+  <script src="/dashboard/static/app.js?v=hari-photo-confirm"></script>
 </body>
 </html>

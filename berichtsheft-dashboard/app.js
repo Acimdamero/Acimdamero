@@ -1,12 +1,14 @@
 /* Berichtsheft ops — browser control surface.
    Notes, drafts, and shift edits stay in localStorage on this device.
-   This file does not call BLok, Telegram, or WhatsApp and holds no credentials. */
+   A day photo is sent only after confirmation, and only when a same-origin
+   dashboard worker accepts it. This file holds no credentials. */
 
 const STORE_KEY = "bh-ops-browser-v1";
 const MAX_LOGS = 400;
 const MAX_DRAFTS = 400;
 const MAX_TEXT = 20000;
 const MAX_PHOTO_CHARS = 180000;
+const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
 const MAX_CATALOG_CHARS = 500000;
 const CORE_CODES = ["Rezeption", "BRF", "Housekeeping", "Tagungen", "Schule"];
 const CODE_SYMBOLS = {
@@ -63,6 +65,7 @@ let sampleByDate = new Map();
 let loadError = "";
 let activePanel = "overview";
 let hariDate = "";
+let pendingPhoto = null;
 const hourDrafts = new Map();
 
 function pad2(n) {
@@ -170,6 +173,46 @@ function safeImageUrl(url) {
   if (typeof url !== "string" || url.length > MAX_PHOTO_CHARS) return "";
   const ok = IMAGE_PREFIXES.some((prefix) => url.startsWith(prefix));
   return ok ? url : "";
+}
+
+function imageDataUrl(url) {
+  if (typeof url !== "string") return "";
+  const ok = IMAGE_PREFIXES.some((prefix) => url.startsWith(prefix));
+  return ok ? url : "";
+}
+
+function photoFileName(name) {
+  const cleaned = String(name || "")
+    .replace(/[\u0000-\u001F\u007F]/g, "")
+    .replace(/[\\/]/g, "")
+    .trim();
+  return clip(cleaned, 120) || "foto";
+}
+
+function photoMime(file) {
+  const allowed = {
+    "image/jpeg": "image/jpeg",
+    "image/jpg": "image/jpeg",
+    "image/png": "image/png",
+    "image/webp": "image/webp",
+    "image/gif": "image/gif",
+  };
+  if (file && allowed[file.type]) return allowed[file.type];
+  const ext = String(file && file.name || "").toLowerCase().split(".").pop();
+  const byExt = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" };
+  return byExt[ext] || "";
+}
+
+function offlinePhotoMessage(date) {
+  return `Disetujui untuk tanggal ${date}. Belum terkirim ke BLok karena worker login BLok tidak online.`;
+}
+
+function photoReachedBlok(data) {
+  if (!data || data.ok === false || data.live !== true) return false;
+  const results = Array.isArray(data.results) ? data.results : [];
+  if (results.some((row) => row && row.error)) return false;
+  if (data.status_label === "live terkirim") return true;
+  return results.some((row) => row && row.bound === true && !row.skipped);
 }
 
 function sanitizeStore(raw) {
@@ -609,6 +652,7 @@ function renderThumbs(date) {
       img.src = src;
       card.append(img);
     }
+    card.title = item.name || "";
     card.append(el("span", "", item.status || "di browser, bukan BLok"));
     root.append(card);
   });
@@ -683,7 +727,6 @@ function renderHari() {
   renderThumbs(hariDate);
   renderPreview(hariDate);
   document.getElementById("hari-live").disabled = true;
-  document.getElementById("hari-upload-blok").disabled = true;
 }
 
 function addTextList(parent, title, items) {
@@ -949,31 +992,172 @@ function explainLive() {
   setMsg("hari-msg", "Isi BLok live tidak dijalankan. Worker berkredensial tidak terhubung. Tidak ada laporan yang dikirim.", false);
 }
 
+function hidePhotoConfirm() {
+  pendingPhoto = null;
+  const box = document.getElementById("hari-photo-confirm");
+  box.hidden = true;
+  box.classList.add("hidden");
+  const img = document.getElementById("hari-photo-preview");
+  img.removeAttribute("src");
+  document.getElementById("hari-photo-attach").disabled = false;
+  document.getElementById("hari-photo-cancel").disabled = false;
+}
+
+function showPhotoConfirm(photo) {
+  pendingPhoto = photo;
+  const box = document.getElementById("hari-photo-confirm");
+  box.hidden = false;
+  box.classList.remove("hidden");
+  const dateEl = document.getElementById("hari-photo-date");
+  const nameEl = document.getElementById("hari-photo-name");
+  dateEl.textContent = photo.date;
+  nameEl.textContent = photo.name;
+  nameEl.title = photo.name;
+  const img = document.getElementById("hari-photo-preview");
+  const preview = imageDataUrl(photo.dataUrl);
+  if (preview) {
+    img.hidden = false;
+    img.alt = "Pratinjau foto";
+    img.src = preview;
+  } else {
+    img.hidden = true;
+    img.removeAttribute("src");
+  }
+  document.getElementById("hari-photo-attach").disabled = false;
+  document.getElementById("hari-photo-cancel").disabled = false;
+  setMsg("hari-msg", "Foto belum dikirim. Periksa tanggal dan nama berkas, lalu konfirmasi.", true);
+}
+
+function rememberApprovedPhoto(photo, status) {
+  const store = loadStore();
+  const row = {
+    id: uid(),
+    date: photo.date,
+    name: photo.name,
+    dataUrl: safeImageUrl(photo.dataUrl),
+    status,
+  };
+  store.photos.push(row);
+  store.photos = store.photos.slice(-80);
+  try {
+    saveStore(store);
+  } catch (err) {
+    row.dataUrl = "";
+    try {
+      saveStore(store);
+    } catch (inner) {
+      /* The status line still tells the truth if the browser store is full. */
+    }
+  }
+}
+
 function onPhoto(file) {
   if (!file) return;
-  const allowed = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-  if (!allowed.includes(file.type)) {
+  const mime = photoMime(file);
+  if (!mime) {
     setMsg("hari-msg", "Jenis foto tidak didukung.", false);
+    return;
+  }
+  if (file.size > MAX_PHOTO_BYTES) {
+    setMsg("hari-msg", "Gambar terlalu besar (max 15 MB).", false);
+    return;
+  }
+  const date = document.getElementById("hari-date").value || hariDate;
+  if (!isIsoDate(date)) {
+    setMsg("hari-msg", "Pilih tanggal dulu.", false);
     return;
   }
   const reader = new FileReader();
   reader.onload = () => {
     const result = typeof reader.result === "string" ? reader.result : "";
-    const dataUrl = safeImageUrl(result);
-    const store = loadStore();
-    store.photos.push({
-      id: uid(),
-      date: hariDate,
-      name: clip(file.name, 120) || "foto",
-      dataUrl,
-      status: dataUrl ? "di browser, bukan BLok" : "nama saja (terlalu besar untuk browser)",
+    if (!imageDataUrl(result)) {
+      setMsg("hari-msg", "Jenis foto tidak didukung.", false);
+      return;
+    }
+    showPhotoConfirm({
+      date,
+      name: photoFileName(file.name),
+      mime,
+      dataUrl: result,
     });
-    store.photos = store.photos.slice(-80);
-    saveStore(store);
-    setMsg("hari-msg", "Foto tidak diunggah ke BLok. Yang tersimpan hanya di browser ini.", true);
-    renderThumbs(hariDate);
   };
+  reader.onerror = () => setMsg("hari-msg", "Foto tidak terbaca.", false);
   reader.readAsDataURL(file);
+}
+
+async function postDashboardJson(path, body) {
+  let response;
+  try {
+    response = await fetch(path, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+  } catch (err) {
+    const offline = new Error("worker-offline");
+    offline.offline = true;
+    throw offline;
+  }
+  const text = await response.text();
+  let data;
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch (err) {
+    const offline = new Error("worker-offline");
+    offline.offline = true;
+    throw offline;
+  }
+  if (!response.ok || !data || typeof data !== "object" || Array.isArray(data)) {
+    const offline = new Error("worker-offline");
+    offline.offline = true;
+    throw offline;
+  }
+  return data;
+}
+
+async function confirmPhotoAttach() {
+  const photo = pendingPhoto;
+  if (!photo || !isIsoDate(photo.date)) return;
+  document.getElementById("hari-photo-attach").disabled = true;
+  document.getElementById("hari-photo-cancel").disabled = true;
+  const offline = offlinePhotoMessage(photo.date);
+  try {
+    const saved = await postDashboardJson("/dashboard/api/day/photo", {
+      date: photo.date,
+      filename: photo.name,
+      mime_type: photo.mime || "image/jpeg",
+      image_base64: photo.dataUrl,
+    });
+    if (!saved.id) {
+      rememberApprovedPhoto(photo, "disetujui, belum terkirim");
+      setMsg("hari-msg", offline, false);
+      hidePhotoConfirm();
+      renderThumbs(hariDate);
+      return;
+    }
+    const uploaded = await postDashboardJson("/dashboard/api/day/photo/upload-blok", {
+      date: photo.date,
+      attachment_ids: [saved.id],
+      bind: true,
+    });
+    if (photoReachedBlok(uploaded)) {
+      rememberApprovedPhoto(photo, "terlampir");
+      setMsg("hari-msg", `Terlampir ke hari ${photo.date}.`, true);
+    } else {
+      rememberApprovedPhoto(photo, "disetujui, belum terkirim");
+      setMsg("hari-msg", offline, false);
+    }
+    hidePhotoConfirm();
+    renderThumbs(hariDate);
+  } catch (err) {
+    rememberApprovedPhoto(photo, "disetujui, belum terkirim");
+    setMsg("hari-msg", offline, false);
+    hidePhotoConfirm();
+    renderThumbs(hariDate);
+  }
 }
 
 function saveCatalogFromEditor() {
@@ -1121,14 +1305,17 @@ function bindEvents() {
   document.getElementById("hari-draft").addEventListener("click", saveDraft);
   document.getElementById("hari-dry").addEventListener("click", explainDryRun);
   document.getElementById("hari-live").addEventListener("click", explainLive);
-  document.getElementById("hari-upload-blok").addEventListener("click", () => {
-    document.getElementById("hari-upload-blok").disabled = true;
-    setMsg("hari-msg", "Upload ke BLok tidak dijalankan. Tidak ada worker berkredensial.", false);
-  });
   document.getElementById("hari-photo").addEventListener("change", (event) => {
     const file = event.target.files && event.target.files[0];
     onPhoto(file);
     event.target.value = "";
+  });
+  document.getElementById("hari-photo-cancel").addEventListener("click", () => {
+    hidePhotoConfirm();
+    setMsg("hari-msg", "Foto dibatalkan. Tidak ada yang dikirim.", true);
+  });
+  document.getElementById("hari-photo-attach").addEventListener("click", () => {
+    confirmPhotoAttach();
   });
   document.getElementById("btn-cat-save").addEventListener("click", saveCatalogFromEditor);
   document.getElementById("btn-cat-reset").addEventListener("click", resetCatalog);

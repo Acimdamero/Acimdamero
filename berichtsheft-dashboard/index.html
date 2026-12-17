@@ -44,7 +44,7 @@
       <section id="panel-overview" class="panel active">
         <div class="banner warn">
           <strong>Mac offline</strong>
-          <span>Pengisian BLok live tidak tersedia sampai worker dengan kredensial terhubung. Dashboard ini adalah permukaan kontrol untuk katalog, catatan hari, dan draf. Tidak ada data yang dikirim ke BLok dari halaman ini.</span>
+          <span>Pengisian laporan BLok tidak dijalankan dari halaman ini sampai worker dengan login BLok terhubung. Foto yang dikonfirmasi baru terkirim jika worker itu online.</span>
         </div>
         <div id="health-grid" class="grid cards"></div>
         <p class="hint" id="storage-note">Data tetap di browser ini (localStorage) sampai database server terhubung. HP dan laptop tidak saling melihat catatan kecuali berkasnya diekspor lalu diimpor.</p>
@@ -107,7 +107,18 @@
               <label class="file-btn">Tambah foto
                 <input id="hari-photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
               </label>
-              <button type="button" id="hari-upload-blok" disabled title="Upload BLok butuh worker berkredensial">Upload ke BLok</button>
+            </div>
+            <div id="hari-photo-confirm" class="hari-photo-confirm hidden" hidden role="region" aria-label="Konfirmasi lampiran foto">
+              <img id="hari-photo-preview" alt="Pratinjau foto" />
+              <div class="hari-photo-confirm-meta">
+                <p>Tanggal <strong id="hari-photo-date"></strong></p>
+                <p>Berkas <strong id="hari-photo-name"></strong></p>
+                <p class="hint">Belum dikirim. Konfirmasi untuk melampirkan foto ke hari ini.</p>
+              </div>
+              <div class="hari-photo-confirm-actions">
+                <button type="button" id="hari-photo-attach" class="primary">Lampirkan ke hari ini</button>
+                <button type="button" id="hari-photo-cancel">Batal</button>
+              </div>
             </div>
             <div class="phrase-wrap">
               <h2>Frasa katalog</h2>

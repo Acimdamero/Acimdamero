@@ -1046,44 +1046,170 @@
       showErr(e);
     }
   });
+  const PHOTO_PREFIXES = ["data:image/jpeg", "data:image/jpg", "data:image/png", "data:image/webp", "data:image/gif"];
+  const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
+  let pendingPhoto = null;
+
+  function photoFileName(name) {
+    const cleaned = String(name || "")
+      .replace(/[\u0000-\u001F\u007F]/g, "")
+      .replace(/[\\/]/g, "")
+      .trim()
+      .slice(0, 120);
+    return cleaned || "foto";
+  }
+
+  function photoMime(file) {
+    const allowed = {
+      "image/jpeg": "image/jpeg",
+      "image/jpg": "image/jpeg",
+      "image/png": "image/png",
+      "image/webp": "image/webp",
+      "image/gif": "image/gif",
+    };
+    if (file && allowed[file.type]) return allowed[file.type];
+    const ext = String((file && file.name) || "").toLowerCase().split(".").pop();
+    const byExt = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" };
+    return byExt[ext] || "";
+  }
+
+  function imageDataUrl(url) {
+    if (typeof url !== "string") return "";
+    return PHOTO_PREFIXES.some((prefix) => url.startsWith(prefix)) ? url : "";
+  }
+
+  function offlinePhotoMessage(date) {
+    return `Disetujui untuk tanggal ${date}. Belum terkirim ke BLok karena worker login BLok tidak online.`;
+  }
+
+  function photoReachedBlok(data) {
+    if (!data || data.ok === false || data.live !== true) return false;
+    const results = Array.isArray(data.results) ? data.results : [];
+    if (results.some((row) => row && row.error)) return false;
+    if (data.status_label === "live terkirim") return true;
+    return results.some((row) => row && row.bound === true && !row.skipped);
+  }
+
+  function hidePhotoConfirm() {
+    pendingPhoto = null;
+    const box = document.getElementById("hari-photo-confirm");
+    box.hidden = true;
+    box.classList.add("hidden");
+    const img = document.getElementById("hari-photo-preview");
+    img.removeAttribute("src");
+    document.getElementById("hari-photo-attach").disabled = false;
+    document.getElementById("hari-photo-cancel").disabled = false;
+  }
+
+  function showPhotoConfirm(photo) {
+    pendingPhoto = photo;
+    const box = document.getElementById("hari-photo-confirm");
+    box.hidden = false;
+    box.classList.remove("hidden");
+    document.getElementById("hari-photo-date").textContent = photo.date;
+    const nameEl = document.getElementById("hari-photo-name");
+    nameEl.textContent = photo.name;
+    nameEl.title = photo.name;
+    const img = document.getElementById("hari-photo-preview");
+    const preview = imageDataUrl(photo.dataUrl);
+    if (preview) {
+      img.hidden = false;
+      img.alt = "Pratinjau foto";
+      img.src = preview;
+    } else {
+      img.hidden = true;
+      img.removeAttribute("src");
+    }
+    document.getElementById("hari-photo-attach").disabled = false;
+    document.getElementById("hari-photo-cancel").disabled = false;
+    setMsg("hari-msg", "Foto belum dikirim. Periksa tanggal dan nama berkas, lalu konfirmasi.", true);
+  }
+
+  function readPhotoFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(reader.error || new Error("Foto tidak terbaca."));
+      reader.readAsDataURL(file);
+    });
+  }
+
   document.getElementById("hari-photo").addEventListener("change", async (event) => {
     const file = event.target.files && event.target.files[0];
     event.target.value = "";
     if (!file) return;
+    const mime = photoMime(file);
+    if (!mime) {
+      setMsg("hari-msg", "Jenis foto tidak didukung.", false);
+      return;
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      setMsg("hari-msg", "Gambar terlalu besar (max 15 MB).", false);
+      return;
+    }
+    const date = document.getElementById("hari-date").value || hariActiveDate;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      setMsg("hari-msg", "Pilih tanggal dulu.", false);
+      return;
+    }
     try {
-      const dataUrl = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ""));
-        reader.onerror = () => reject(reader.error || new Error("Gagal baca foto"));
-        reader.readAsDataURL(file);
-      });
+      const dataUrl = await readPhotoFile(file);
+      if (!imageDataUrl(dataUrl)) {
+        setMsg("hari-msg", "Jenis foto tidak didukung.", false);
+        return;
+      }
+      showPhotoConfirm({ date, name: photoFileName(file.name), mime, dataUrl });
+    } catch (e) {
+      setMsg("hari-msg", "Foto tidak terbaca.", false);
+    }
+  });
+  document.getElementById("hari-photo-cancel").addEventListener("click", () => {
+    hidePhotoConfirm();
+    setMsg("hari-msg", "Foto dibatalkan. Tidak ada yang dikirim.", true);
+  });
+  document.getElementById("hari-photo-attach").addEventListener("click", async () => {
+    const photo = pendingPhoto;
+    if (!photo) return;
+    document.getElementById("hari-photo-attach").disabled = true;
+    document.getElementById("hari-photo-cancel").disabled = true;
+    const offline = offlinePhotoMessage(photo.date);
+    try {
       const saved = await api("/dashboard/api/day/photo", {
         method: "POST",
         body: JSON.stringify({
-          date: hariActiveDate,
-          filename: file.name,
-          mime_type: file.type || "image/jpeg",
-          image_base64: dataUrl,
+          date: photo.date,
+          filename: photo.name,
+          mime_type: photo.mime || "image/jpeg",
+          image_base64: photo.dataUrl,
         }),
       });
-      await loadHari(hariActiveDate);
-      showHariStatus(saved);
-    } catch (e) {
-      setMsg("hari-msg", e.message, false);
-      showErr(e);
-    }
-  });
-  document.getElementById("hari-upload-blok").addEventListener("click", async () => {
-    try {
-      const data = await api("/dashboard/api/day/photo/upload-blok", {
+      if (!saved || !saved.id) {
+        setMsg("hari-msg", offline, false);
+        hidePhotoConfirm();
+        return;
+      }
+      const uploaded = await api("/dashboard/api/day/photo/upload-blok", {
         method: "POST",
-        body: JSON.stringify({ date: hariActiveDate }),
+        body: JSON.stringify({
+          date: photo.date,
+          attachment_ids: [saved.id],
+          bind: true,
+        }),
       });
-      await loadHari(hariActiveDate);
-      showHariStatus(data);
+      await loadHari(photo.date);
+      showHariStatus(uploaded);
+      if (photoReachedBlok(uploaded)) {
+        setMsg("hari-msg", `Terlampir ke hari ${photo.date}.`, true);
+      } else {
+        setMsg("hari-msg", offline, false);
+      }
+      hidePhotoConfirm();
     } catch (e) {
-      setMsg("hari-msg", e.message, false);
-      showErr(e);
+      const workerDown = e instanceof TypeError;
+      setMsg("hari-msg", workerDown ? offline : e.message, false);
+      if (!workerDown) showErr(e);
+      document.getElementById("hari-photo-attach").disabled = false;
+      document.getElementById("hari-photo-cancel").disabled = false;
     }
   });
 

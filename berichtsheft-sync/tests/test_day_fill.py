@@ -54,6 +54,27 @@ class TestDashboardDayApi(unittest.TestCase):
         self.assertIn("Isi BLok (dry-run)", page.text)
         self.assertIn("Isi BLok live", page.text)
         self.assertIn('data-panel="hari"', page.text)
+        self.assertIn('id="hari-photo-confirm"', page.text)
+        self.assertIn("Lampirkan ke hari ini", page.text)
+        self.assertIn(">Batal<", page.text)
+        self.assertNotIn('id="hari-upload-blok"', page.text)
+        script = self.client.get("/dashboard/static/app.js")
+        self.assertEqual(script.status_code, 200, script.text[:200])
+        source = script.text
+        change_at = source.find('document.getElementById("hari-photo").addEventListener')
+        attach_at = source.find('document.getElementById("hari-photo-attach").addEventListener')
+        self.assertGreater(change_at, 0)
+        self.assertGreater(attach_at, change_at)
+        self.assertNotIn("/dashboard/api/day/photo", source[change_at:attach_at])
+        after_confirm = source[attach_at:]
+        self.assertIn("/dashboard/api/day/photo", after_confirm)
+        self.assertIn("/dashboard/api/day/photo/upload-blok", after_confirm)
+        self.assertIn("Terlampir ke hari", after_confirm)
+        self.assertIn(
+            "Belum terkirim ke BLok karena worker login BLok tidak online",
+            source,
+        )
+        self.assertIn("nameEl.textContent = photo.name", source)
 
     def test_invalid_date_payload(self) -> None:
         missing = self.client.get("/dashboard/api/day")

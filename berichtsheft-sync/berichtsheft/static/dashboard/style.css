@@ -593,6 +593,42 @@ button.cta-blok.secondary {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.hari-photo-confirm {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.45rem 0.55rem;
+  background: var(--bg);
+  min-width: 0;
+  width: 100%;
+}
+.hari-photo-confirm img {
+  width: 72px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 4px;
+  background: #0c1015;
+  flex: 0 0 auto;
+}
+.hari-photo-confirm-meta {
+  min-width: 12rem;
+  flex: 1 1 16rem;
+}
+.hari-photo-confirm-meta p {
+  margin: 0;
+  font-size: 0.78rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.hari-photo-confirm-actions {
+  display: flex;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+}
 .file-btn {
   display: inline-flex;
   align-items: center;
@@ -765,5 +801,9 @@ button.cta-blok.secondary {
   .phrase-groups { max-height: 180px; }
   #panel-hari #hari-preview-frame { min-height: 280px; height: 52vh; }
   .hari-preview { min-height: 280px; }
+  .hari-photos { flex-wrap: wrap; }
+  .hari-photo-confirm { flex-wrap: wrap; }
+  .hari-photo-confirm-actions { width: 100%; }
+  .hari-photo-confirm-actions button { min-height: 44px; }
   #panel-hari .hari-banner span { white-space: normal; }
 }
