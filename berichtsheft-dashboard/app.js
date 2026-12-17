@@ -1025,7 +1025,8 @@ function showPhotoConfirm(photo) {
   }
   document.getElementById("hari-photo-attach").disabled = false;
   document.getElementById("hari-photo-cancel").disabled = false;
-  setMsg("hari-msg", "Foto belum dikirim. Periksa tanggal dan nama berkas, lalu konfirmasi.", true);
+  box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  setMsg("hari-msg", "Pratinjau foto di atas. Belum dikirim. Konfirmasi jika gambarnya sudah benar.", true);
 }
 
 function rememberApprovedPhoto(photo, status) {
