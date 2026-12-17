@@ -767,3 +767,17 @@ button.cta-blok.secondary {
   .hari-preview { min-height: 280px; }
   #panel-hari .hari-banner span { white-space: normal; }
 }
+
+.chips { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.4rem 0 0.8rem; }
+.chip {
+  background: var(--bg-soft);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.35rem 0.7rem;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--accent); }
+details summary { cursor: pointer; color: var(--muted); }
