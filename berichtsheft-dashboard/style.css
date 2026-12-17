@@ -232,6 +232,7 @@ textarea {
   resize: vertical;
 }
 
+.msg:empty { display: none; }
 .msg {
   margin-top: 0.75rem;
   background: var(--bg-elev);
@@ -724,7 +725,52 @@ button.cta-blok.secondary {
   width: 100%;
   margin: 0;
 }
-#hari-live:disabled { opacity: 0.45; cursor: not-allowed; }
+#hari-live:disabled,
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.storage-note {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.stat .value.warn { color: var(--warn); }
+.stat .value.bad { color: var(--danger); }
+.overview-block { margin-top: 1.15rem; }
+.overview-block h2 {
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+.catalog-block { margin-bottom: 0.85rem; }
+.catalog-block h2 { margin: 0 0 0.25rem; font-size: 1rem; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.45rem; }
+.chip {
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  max-width: 100%;
+}
+.transfer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.75rem;
+}
+textarea.export-box {
+  min-height: 8rem;
+  height: 8rem;
+  margin-top: 0.75rem;
+}
+#panel-hari .hari-banner { flex-wrap: wrap; }
+#panel-hari .hari-banner span {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+}
+.hari-preview .cta-blok { align-self: flex-start; margin-top: 0.35rem; }
 
 @media (max-width: 960px) {
   .shell { grid-template-columns: 1fr; }
@@ -765,19 +811,7 @@ button.cta-blok.secondary {
   .phrase-groups { max-height: 180px; }
   #panel-hari #hari-preview-frame { min-height: 280px; height: 52vh; }
   .hari-preview { min-height: 280px; }
+  .hari-photos { flex-wrap: wrap; }
+  .phrase-hint { white-space: normal; }
   #panel-hari .hari-banner span { white-space: normal; }
 }
-
-.chips { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.4rem 0 0.8rem; }
-.chip {
-  background: var(--bg-soft);
-  color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 0.35rem 0.7rem;
-  font: inherit;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-.chip:hover { border-color: var(--accent); }
-details summary { cursor: pointer; color: var(--muted); }
