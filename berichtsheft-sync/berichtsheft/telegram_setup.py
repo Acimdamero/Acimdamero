@@ -46,7 +46,8 @@ def check_telegram_token() -> dict:
 
 
 def check_api_reachable() -> bool:
-    base = os.environ.get("BERICHTSHEFT_API", "http://127.0.0.1:8765")
+    load_dotenv()
+    base = os.environ.get("BERICHTSHEFT_API", "http://127.0.0.1:8765").rstrip("/")
     try:
         r = httpx.get(f"{base}/health", timeout=3)
         return r.status_code == 200

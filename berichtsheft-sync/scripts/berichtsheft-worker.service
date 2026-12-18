@@ -1,0 +1,24 @@
+# Template. Jangan salin mentah ke /etc.
+# scripts/vps_worker.sh mengganti __ROOT__ __USER__ __GROUP__ lalu memasang unit ini.
+# API hanya mendengarkan 127.0.0.1. Jangan bind ke semua interface.
+# Akses dari HP:
+#   ssh -L 8765:127.0.0.1:8765 USER@TAILSCALE_IP
+#   sudo tailscale serve --bg 8765
+
+[Unit]
+Description=Berichtsheft BLok worker (API 127.0.0.1 + Telegram bot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__USER__
+Group=__GROUP__
+WorkingDirectory=__ROOT__
+# .env dibaca Python (load_dotenv) dari folder proyek. Jangan taruh password di unit ini.
+ExecStart=/bin/bash __ROOT__/scripts/vps_worker.sh run
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

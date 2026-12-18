@@ -209,16 +209,33 @@ def cmd_credentials_test(args: argparse.Namespace) -> int:
     return 0 if credentials.test_credential(args.service) else 1
 
 
+def resolve_bind(cfg: dict, host: str | None, port: int | None) -> tuple[str, int]:
+    """Bind address for ``serve``.
+
+    An explicit host or port wins over config.yaml. The VPS worker always
+    passes ``127.0.0.1`` so a copied example config (``0.0.0.0``) stays off
+    the public interface. Reach it with an SSH tunnel or ``tailscale serve``.
+    """
+    server = cfg.get("server") or {}
+    resolved_host = (host or "").strip() or str(server.get("host") or "127.0.0.1")
+    if port:
+        resolved_port = int(port)
+    else:
+        resolved_port = int(server.get("port") or 8765)
+    return resolved_host, resolved_port
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     import uvicorn
 
     from berichtsheft.config_loader import load_config
 
     cfg = load_config()
-    host = (cfg.get("server") or {}).get("host", "127.0.0.1")
-    port = (cfg.get("server") or {}).get("port", 8765)
-    if args.port:
-        port = args.port
+    host, port = resolve_bind(
+        cfg,
+        getattr(args, "host", None),
+        getattr(args, "port", None),
+    )
     print(f"API http://{host}:{port}")
     print(f"Dashboard http://{host}:{port}/dashboard")
     uvicorn.run("berichtsheft.api_server:app", host=host, port=port, reload=False)
@@ -644,12 +661,22 @@ def main() -> int:
     p_test.set_defaults(func=cmd_credentials_test)
 
     p_srv = sub.add_parser("serve", help="API server + /dashboard")
+    p_srv.add_argument(
+        "--host",
+        default=None,
+        help="alamat bind (VPS: 127.0.0.1; default dari config.yaml)",
+    )
     p_srv.add_argument("--port", type=int)
     p_srv.set_defaults(func=cmd_serve)
 
     p_dash = sub.add_parser(
         "dashboard",
         help="jalankan API + buka /dashboard (sama seperti serve)",
+    )
+    p_dash.add_argument(
+        "--host",
+        default=None,
+        help="alamat bind (VPS: 127.0.0.1; default dari config.yaml)",
     )
     p_dash.add_argument("--port", type=int)
     p_dash.set_defaults(func=cmd_dashboard)

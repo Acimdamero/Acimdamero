@@ -29,5 +29,7 @@ wifi:
 
 server:
   # localhost only: "127.0.0.1" — remote/tunnel/HP: "0.0.0.0" + DASHBOARD_TOKEN
+  # VPS + Tailscale: jangan pakai 0.0.0.0. scripts/vps_worker.sh memaksa
+  # `serve --host 127.0.0.1` (akses lewat ssh -L atau tailscale serve).
   host: "0.0.0.0"
   port: 8765

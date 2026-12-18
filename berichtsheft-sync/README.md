@@ -51,6 +51,7 @@ Detail lengkap: [docs/TECH_STACK.md](docs/TECH_STACK.md)
 | [docs/GITHUB_UPLOAD.md](docs/GITHUB_UPLOAD.md) | Cara upload ke GitHub |
 | [docs/PRD.md](docs/PRD.md) | Product requirements |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Arsitektur Mac + Keychain |
+| [docs/VPS_TERMUX_TAILSCALE.md](docs/VPS_TERMUX_TAILSCALE.md) | **Worker di VPS, HP Termux lewat Tailscale (Mac boleh mati)** |
 | [docs/BLok_LIVE.md](docs/BLok_LIVE.md) | Panduan isi BLok live |
 | [docs/TELEGRAM.md](docs/TELEGRAM.md) | Setup bot Telegram |
 | [docs/WHATSAPP.md](docs/WHATSAPP.md) | **Setup bot WhatsApp (WAHA + nomor personal)** |

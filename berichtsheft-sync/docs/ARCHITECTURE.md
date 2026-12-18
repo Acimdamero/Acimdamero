@@ -38,7 +38,9 @@ Alur: Worker baca Keychain → login BLok → isi form → kirim preview ke Tele
 | Browser headless di cloud | Kadang BLok deteksi bot / IP beda negara |
 | Maintenance | Dua mesin (Mac + VPS) |
 
-**Kesimpulan ideal:** Satu Mac sebagai **“stasiun robot”** (API + worker + Keychain). HP hanya bot. Tailscale opsional agar API aman dari internet.
+**Kesimpulan di Mac:** Satu Mac sebagai stasiun (API + worker + Keychain) tetap cara yang paling rapat: password di brankas OS, bukan di file.
+
+**VPS sebagai stasiun (Mac boleh mati):** Linux tidak punya Keychain. Worker membaca `BLOK_USERNAME` dan `BLOK_PASSWORD` dari `.env` di VPS (file itu tidak di-commit). HP (Termux) hanya SSH lewat Tailscale. API tetap di `127.0.0.1`. Panduan: [VPS_TERMUX_TAILSCALE.md](VPS_TERMUX_TAILSCALE.md).
 
 ### PC kantor / Cursor Cloud (bukan stasiun robot)
 
