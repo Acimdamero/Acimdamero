@@ -41,8 +41,8 @@ def _blok_login(page, base_url: str, login_path: str, username: str, password: s
     body = page.inner_text("body")
     if "Falsches Passwort" in body:
         raise RuntimeError(
-            "Login BLok gagal: password salah. Perbarui Keychain: "
-            "python3 -m berichtsheft credentials set --service blok"
+            "Login BLok gagal: password salah. Di VPS perbarui BLOK_PASSWORD di .env. "
+            "Di Mac: python3 -m berichtsheft credentials set --service blok"
         )
 
 

@@ -596,7 +596,14 @@ def _maybe_send_reminder(token: str) -> None:
 
 
 def run_polling() -> None:
+    global API_BASE
     load_dotenv()
+    # Module-level API_BASE is read at import, before .env exists in the process.
+    # Reload it so the VPS bot follows BERICHTSHEFT_API from .env.
+    API_BASE = (
+        os.environ.get("BERICHTSHEFT_API", "http://127.0.0.1:8765").strip().rstrip("/")
+        or "http://127.0.0.1:8765"
+    )
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     if not token:
         raise SystemExit("TELEGRAM_BOT_TOKEN kosong di .env")

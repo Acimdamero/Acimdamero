@@ -1,4 +1,10 @@
-"""Store BLok credentials in macOS Keychain (ideal) or local secrets file (fallback)."""
+"""Resolve BLok credentials without hardcoding them.
+
+Order: macOS Keychain, then ~/.berichtsheft/credentials.local, then environment
+variables BLOK_USERNAME and BLOK_PASSWORD. Linux VPS has no Keychain, so the
+worker reads those two variables (from the environment or .env). Never commit
+the values.
+"""
 
 from __future__ import annotations
 
