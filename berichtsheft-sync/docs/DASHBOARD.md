@@ -78,7 +78,7 @@ Jika `DASHBOARD_TOKEN` **kosong**, dashboard terbuka tanpa auth — **hanya** un
 | **Jadwal / Shifts** | Tabel SQLite shifts (upsert/delete) + editor sample `data/shifts_kw23_24.json` (save + import DB) |
 | **Sekolah / Templates** | Baca Abteilung Schule dari katalog + template texts |
 | **BLok Live** | Tombol **Buka BLok** (tab baru) + **Ambil snapshot live** (Playwright login → `output/blok_live/latest.png`). Status logged in / failed. Iframe tetap diblokir CSP BLok. Dry-run HTML/JSON tetap ada. |
-| **Bots** | Telegram/WhatsApp: chat id tersimpan?, daftar perintah, link docs |
+| **Bots** | Telegram online/offline, status hari ini, perintah aman (`status`, `help`, `menu`, `lampiran`, `foto`), balasan terakhir. Kontrol ini hanya di dashboard worker `/dashboard`. Halaman grok.bot tidak terhubung ke bot. |
 
 ## BLok di dalam dashboard — batasan penting
 
@@ -166,6 +166,7 @@ Semua di bawah `/dashboard/api/…` (auth sama seperti di atas):
 - `GET|POST /dashboard/api/blok/live-snapshot` — GET meta/image URL; POST Playwright login + screenshot
 - `GET /dashboard/blok-live/{filename}` — serve `output/blok_live/` (latest.png)
 - `GET /dashboard/api/bots`
+- `POST /dashboard/api/bots/telegram/command` (`command`: status/help/menu/lampiran/foto, `reply_telegram`: bool). Token bot tidak dikirim ke browser.
 
 ## Keamanan
 

@@ -2,6 +2,7 @@
 .env
 *.db
 data/telegram_chat_id.txt
+data/telegram_bot_state.json
 data/whatsapp_chat_id.txt
 data/whatsapp_seen_ids.json
 data/attachments/

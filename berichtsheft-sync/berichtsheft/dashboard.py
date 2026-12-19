@@ -106,6 +106,11 @@ class DayPhotoBody(BaseModel):
     caption: Optional[str] = None
 
 
+class TelegramCommandBody(BaseModel):
+    command: str = "status"
+    reply_telegram: bool = True
+
+
 class DayUploadBlokBody(BaseModel):
     date: str
     attachment_ids: Optional[list[int]] = None
@@ -1015,14 +1020,6 @@ def dashboard_day_photo_upload(
 @router.get("/dashboard/api/bots")
 def dashboard_bots(_: None = Depends(require_dashboard_access)):
     load_dotenv()
-    from berichtsheft.telegram_bot import BOT_COMMANDS, MENU_ACTIONS
-
-    tg_token = bool(os.environ.get("TELEGRAM_BOT_TOKEN", "").strip())
-    tg_chat_file = ROOT / "data" / "telegram_chat_id.txt"
-    tg_chat_id = None
-    if tg_chat_file.is_file():
-        tg_chat_id = tg_chat_file.read_text(encoding="utf-8").strip() or None
-
     wa_chat_file = ROOT / "data" / "whatsapp_chat_id.txt"
     wa_chat_id = None
     if wa_chat_file.is_file():
@@ -1036,19 +1033,15 @@ def dashboard_bots(_: None = Depends(require_dashboard_access)):
     except Exception as e:  # noqa: BLE001
         waha = {"ok": False, "error": str(e)}
 
-    menu_labels = list(MENU_ACTIONS.keys())
+    from berichtsheft.telegram_control import telegram_dashboard_snapshot
+
+    telegram = telegram_dashboard_snapshot()
+    # Keep token and raw chat id out of the dashboard API.
+    telegram.pop("chat_id", None)
 
     return {
         "ok": True,
-        "telegram": {
-            "token_present": tg_token,
-            "chat_id_saved": tg_chat_id is not None,
-            "chat_id": tg_chat_id,
-            "commands": BOT_COMMANDS,
-            "menu_buttons": menu_labels,
-            "open_hint": "Buka Telegram → cari bot Anda → /start",
-            "docs": "docs/TELEGRAM.md",
-        },
+        "telegram": telegram,
         "whatsapp": {
             "allowlist_set": bool(os.environ.get("WHATSAPP_ALLOWED_NUMBER", "").strip()),
             "chat_id_saved": wa_chat_id is not None,
@@ -1058,6 +1051,21 @@ def dashboard_bots(_: None = Depends(require_dashboard_access)):
             "docs": "docs/WHATSAPP.md",
         },
     }
+
+
+@router.post("/dashboard/api/bots/telegram/command")
+def dashboard_telegram_command(
+    body: TelegramCommandBody,
+    _: None = Depends(require_dashboard_access),
+):
+    from berichtsheft.telegram_control import run_safe_command
+
+    try:
+        return run_safe_command(body.command, reply_telegram=body.reply_telegram)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    except RuntimeError as e:
+        raise HTTPException(502, str(e)) from e
 
 
 def mount_dashboard(app) -> None:

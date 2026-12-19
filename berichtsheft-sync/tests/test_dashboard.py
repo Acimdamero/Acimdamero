@@ -201,6 +201,79 @@ class TestDashboard(unittest.TestCase):
             self.assertEqual(data["image_url"], "/dashboard/blok-live/latest.png")
             self.assertIn("credentials", data)
 
+    def test_bots_panel_reports_control_without_token(self) -> None:
+        fake_identity = {"ok": True, "username": "berichtsheft_azubi_bot", "name": "Berichtsheft"}
+        with mock.patch(
+            "berichtsheft.telegram_control.telegram_get_me", return_value=fake_identity
+        ), mock.patch(
+            "berichtsheft.telegram_control.bot_process_alive", return_value=True
+        ), mock.patch.dict(
+            os.environ,
+            {"TELEGRAM_BOT_TOKEN": "1234567890:TESTTOKENVALUE", "DASHBOARD_TOKEN": ""},
+            clear=False,
+        ):
+            r = self.client.get("/dashboard/api/bots")
+            self.assertEqual(r.status_code, 200, r.text)
+            data = r.json()
+            tg = data["telegram"]
+            self.assertTrue(data["ok"])
+            self.assertTrue(tg["token_present"])
+            self.assertTrue(tg["online"])
+            self.assertTrue(tg["process_alive"])
+            self.assertEqual(tg["username"], "berichtsheft_azubi_bot")
+            self.assertIn("status", tg["safe_commands"])
+            self.assertIn("/dashboard", tg["control_note"])
+            self.assertNotIn("chat_id", tg)
+            blob = json.dumps(data)
+            self.assertNotIn("TESTTOKENVALUE", blob)
+            self.assertNotIn("TELEGRAM_BOT_TOKEN", blob)
+            page = self.client.get("/dashboard")
+            self.assertIn("Kontrol Telegram ada di dashboard worker ini", page.text)
+            self.assertIn("/dashboard/api/bots/telegram/command", self.client.get("/dashboard/static/app.js").text)
+
+    def test_telegram_status_command_local_reply(self) -> None:
+        with mock.patch(
+            "berichtsheft.telegram_control.send_telegram_text",
+            return_value={"ok": False, "error": "Chat Telegram belum tersimpan. Kirim /start ke bot, lalu Refresh."},
+        ):
+            r = self.client.post(
+                "/dashboard/api/bots/telegram/command",
+                json={"command": "status", "reply_telegram": True},
+            )
+            self.assertEqual(r.status_code, 200, r.text)
+            data = r.json()
+            self.assertTrue(data["ok"])
+            self.assertEqual(data["command"], "status")
+            self.assertIn("Tanggal:", data["reply"])
+            self.assertFalse(data["telegram_sent"])
+            self.assertIn("Chat Telegram belum tersimpan", data["telegram_error"])
+            self.assertNotIn("token", json.dumps(data).lower())
+
+    def test_telegram_unsafe_command_rejected(self) -> None:
+        r = self.client.post(
+            "/dashboard/api/bots/telegram/command",
+            json={"command": "ok", "reply_telegram": False},
+        )
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("perintah aman", r.json()["detail"])
+
+    def test_telegram_command_requires_dashboard_token(self) -> None:
+        os.environ["DASHBOARD_TOKEN"] = "secret-test"
+        try:
+            r = self.client.post(
+                "/dashboard/api/bots/telegram/command",
+                json={"command": "status", "reply_telegram": False},
+            )
+            self.assertEqual(r.status_code, 401)
+            r2 = self.client.post(
+                "/dashboard/api/bots/telegram/command",
+                json={"command": "status", "reply_telegram": False},
+                headers={"X-Dashboard-Token": "secret-test"},
+            )
+            self.assertEqual(r2.status_code, 200, r2.text)
+        finally:
+            os.environ["DASHBOARD_TOKEN"] = ""
+
 
 if __name__ == "__main__":
     unittest.main()

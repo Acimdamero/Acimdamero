@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Berichtsheft Ops</title>
-  <link rel="stylesheet" href="/dashboard/static/style.css?v=hari-photo-confirm" />
+  <link rel="stylesheet" href="/dashboard/static/style.css?v=telegram-control" />
 </head>
 <body>
   <div class="shell">
@@ -256,6 +256,10 @@
       </section>
 
       <section id="panel-bots" class="panel">
+        <div class="banner ok" id="bots-control-banner">
+          <strong>Kontrol Telegram ada di dashboard worker ini</strong>
+          <span>Buka <code>/dashboard</code> pada worker, panel Bots. Halaman publik grok.bot hanya menyimpan catatan di browser dan tidak terhubung ke bot.</span>
+        </div>
         <div class="split2">
           <div id="bot-telegram" class="card"></div>
           <div id="bot-whatsapp" class="card"></div>
@@ -263,6 +267,6 @@
       </section>
     </main>
   </div>
-  <script src="/dashboard/static/app.js?v=hari-photo-confirm"></script>
+  <script src="/dashboard/static/app.js?v=telegram-control"></script>
 </body>
 </html>
