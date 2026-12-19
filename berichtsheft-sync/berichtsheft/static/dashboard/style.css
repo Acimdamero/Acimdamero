@@ -396,6 +396,17 @@ button.cta-blok.secondary {
 
 .cmd-list { margin: 0.5rem 0 0; padding-left: 1.1rem; color: var(--muted); font-size: 0.8rem; }
 .meta { color: var(--muted); font-size: 0.85rem; }
+.tg-actions { flex-wrap: wrap; margin-top: 0.5rem; }
+.tg-reply {
+  white-space: pre-wrap;
+  background: #0c1015;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.75rem;
+  min-height: 6rem;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+}
 
 .main:has(#panel-hari.active) {
   display: flex;

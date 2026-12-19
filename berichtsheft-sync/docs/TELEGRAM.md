@@ -44,7 +44,7 @@ python3 -m berichtsheft serve
 python3 -m berichtsheft bot
 ```
 
-Mac harus online; API di `127.0.0.1:8765`.
+Worker harus online; API di `127.0.0.1:8765`. Dashboard worker (`/dashboard` → Bots) bisa melihat bot online/offline dan menjalankan perintah aman (`/status`, `/help`, `/menu`, `/lampiran`, `/foto`). Token bot tidak tampil di UI.
 
 ## 5. Di HP
 

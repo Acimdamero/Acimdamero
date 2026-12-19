@@ -573,19 +573,87 @@
   document.getElementById("btn-sync-pull").addEventListener("click", () => runSync("pull"));
   document.getElementById("btn-sync-push").addEventListener("click", () => runSync("push"));
 
+  let lastTelegramReply = "";
+
+  async function runTelegramCommand(command) {
+    const replyBox = document.getElementById("tg-reply");
+    const replyTelegram = replyBox ? replyBox.checked : true;
+    const msg = document.getElementById("tg-cmd-msg");
+    if (msg) {
+      msg.textContent = `Menjalankan /${command}…`;
+      msg.className = "msg";
+    }
+    try {
+      const res = await api("/dashboard/api/bots/telegram/command", {
+        method: "POST",
+        body: JSON.stringify({ command, reply_telegram: replyTelegram }),
+      });
+      lastTelegramReply = res.reply || "";
+      await loadBots();
+      const after = document.getElementById("tg-cmd-msg");
+      if (after) {
+        if (res.telegram_sent) {
+          after.textContent = `/${command} terkirim ke Telegram.`;
+          after.className = "msg ok";
+        } else if (replyTelegram && res.telegram_error) {
+          after.textContent = `/${command} jalan di worker. Telegram: ${res.telegram_error}`;
+          after.className = "msg err";
+        } else {
+          after.textContent = `/${command} selesai. Balasan ada di panel.`;
+          after.className = "msg ok";
+        }
+      }
+    } catch (e) {
+      if (msg) {
+        msg.textContent = e.message;
+        msg.className = "msg err";
+      } else {
+        showErr(e);
+      }
+    }
+  }
+
   async function loadBots() {
     const data = await api("/dashboard/api/bots");
     const tg = data.telegram || {};
     const wa = data.whatsapp || {};
+    const last = tg.last_state || {};
+    const day = tg.local_status || {};
+    const replyText = lastTelegramReply || last.reply || "";
+    const onlineLabel = tg.online ? "online" : "offline";
+    const onlineCls = tg.online ? "ok" : "bad";
+    const safe = tg.safe_commands || ["status", "help", "menu", "lampiran", "foto"];
     document.getElementById("bot-telegram").innerHTML = `
       <h2 style="margin:0 0 0.5rem">Telegram</h2>
-      <div class="meta">Token: ${tg.token_present ? "present" : "missing"} · Chat ID file: ${tg.chat_id_saved ? esc(tg.chat_id) : "—"}</div>
+      <div class="stat" style="margin-bottom:0.75rem">
+        <div class="label">Bot</div>
+        <div class="value ${onlineCls}">${esc(onlineLabel)}</div>
+      </div>
+      <div class="meta">Proses: ${tg.process_alive ? "hidup" : "mati"} · API Telegram: ${tg.api_ok ? "ok" : "gagal"} · Token: ${tg.token_present ? "tersimpan di worker" : "missing"} · Chat: ${tg.chat_id_saved ? "tersimpan" : "belum /start"}</div>
+      <div class="meta">${tg.username ? `@${esc(tg.username)}` : "username belum terbaca"}</div>
+      <p class="hint">${esc(tg.control_note || "")}</p>
       <p class="hint">${esc(tg.open_hint)}</p>
+      <div class="meta">Hari ini: ${esc(day.date || "—")} · log ${esc(day.log_count ?? "—")} · foto ${esc(day.attachment_count ?? "—")} · draft ${esc(day.draft_status || "—")}</div>
+      <p class="hint">Perintah aman dari dashboard</p>
+      <div class="actions tg-actions">${safe.map((cmd) => `<button type="button" data-tg-cmd="${esc(cmd)}">${esc(cmd)}</button>`).join("")}</div>
+      <label class="token-row" style="margin-top:0.75rem">
+        <input id="tg-reply" type="checkbox" checked />
+        Kirim balasan bot ke chat Telegram
+      </label>
+      <pre id="tg-cmd-msg" class="msg"></pre>
+      <p class="hint">Balasan terakhir ${last.at ? `(${esc(last.at)})` : ""} ${last.source ? `· ${esc(last.source)}` : ""} ${last.command ? `· ${esc(last.command)}` : ""}</p>
+      <pre class="tg-reply">${esc(replyText || "Belum ada balasan. Tekan status.")}</pre>
       <p class="hint">Docs: <code>${esc(tg.docs)}</code></p>
       <p class="hint">Menu buttons</p>
       <ul class="cmd-list">${(tg.menu_buttons || []).map((b) => `<li>${esc(b)}</li>`).join("")}</ul>
       <p class="hint">Commands</p>
       <ul class="cmd-list">${(tg.commands || []).map((c) => `<li>/${esc(c.command)} — ${esc(c.description)}</li>`).join("")}</ul>`;
+
+    document.querySelectorAll("[data-tg-cmd]").forEach((btn) => {
+      btn.addEventListener("click", () => runTelegramCommand(btn.dataset.tgCmd));
+    });
+    const statusBtn = document.querySelector('[data-tg-cmd="status"]');
+    if (statusBtn) statusBtn.classList.add("primary");
 
     const waha = wa.waha || {};
     document.getElementById("bot-whatsapp").innerHTML = `

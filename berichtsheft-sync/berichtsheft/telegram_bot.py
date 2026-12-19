@@ -120,6 +120,18 @@ def _send(
         json=payload,
         timeout=30,
     )
+    try:
+        from berichtsheft.telegram_control import write_last_state
+
+        write_last_state(
+            command="reply",
+            reply=text,
+            source="telegram",
+            ok=True,
+            telegram_sent=True,
+        )
+    except Exception:
+        pass
 
 
 def register_bot_commands(token: str) -> bool:
@@ -668,6 +680,19 @@ def run_polling() -> None:
 
                 if not text:
                     continue
+
+                try:
+                    from berichtsheft.telegram_control import write_last_state
+
+                    write_last_state(
+                        command=text[:80],
+                        reply="",
+                        source="telegram-in",
+                        ok=True,
+                        telegram_sent=None,
+                    )
+                except Exception:
+                    pass
 
                 action = _resolve_menu_text(text)
                 if action == "/menu":
